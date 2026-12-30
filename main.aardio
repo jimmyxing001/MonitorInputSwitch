@@ -1,0 +1,227 @@
+// 飞利浦显示器输入源切换（272M8 / 271V8）
+// 识别方式：EDID 产品代码（272M8 = PHLC215，271V8 = PHLC213），不依赖系统显示名
+// 说明：此扩展坞链路上 GetVCP(读当前输入) 可能失败返回 0xC0262589，但 SetVCP(写入切换) 正常，故读取失败只做提示
+// 输入源取值(VESA MCCS VCP 0x60)：VGA=0x01，DisplayPort=0x0F，HDMI=0x11
+// 272M8 接口：VGA + HDMI + DisplayPort；271V8 接口：VGA + HDMI
+
+import win.ui;
+import sys.monitor;
+
+// ---------- dxva2 接口声明（Windows 自带） ----------
+var dxva2 = raw.loadDll("Dxva2.dll");
+
+var GetNumberOfPhysicalMonitorsFromHMONITOR = dxva2.api(
+	"GetNumberOfPhysicalMonitorsFromHMONITOR",
+	"bool(pointer hMonitor, UINT &count)");
+
+var GetPhysicalMonitorsFromHMONITOR = dxva2.api(
+	"GetPhysicalMonitorsFromHMONITOR",
+	"bool(pointer hMonitor, UINT count, struct &pm)");
+
+var GetVCPFeatureAndVCPFeatureReply = dxva2.api(
+	"GetVCPFeatureAndVCPFeatureReply",
+	"bool(pointer hMonitor, BYTE code, UINT &type, UINT &cur, UINT &max)");
+
+var SetVCPFeature = dxva2.api(
+	"SetVCPFeature",
+	"bool(pointer hMonitor, BYTE code, UINT value)");
+
+class PHYSICAL_MONITOR{
+	pointer hPhysicalMonitor;
+	WORD szPhysicalMonitorDescription[128];
+}
+
+// ---------- 工具函数 ----------
+var inputNames = {
+	[1] = "VGA";
+	[3] = "DVI";
+	[15] = "DisplayPort";
+	[16] = "DisplayPort 2";
+	[17] = "HDMI 1";
+	[18] = "HDMI 2";
+	[27] = "USB-C";
+}
+
+var hexDigits = {"0";"1";"2";"3";"4";"5";"6";"7";"8";"9";"A";"B";"C";"D";"E";"F"};
+var hex32 = function(n){
+	if(n < 0) n = n + 4294967296;
+	var s = "";
+	for(i=1; 8; 1){
+		var d = math.floor(n % 16);
+		s = hexDigits[d+1] ++ s;
+		n = math.floor(n / 16);
+	}
+	return s;
+}
+
+var errDesc = function(err){
+	var code = hex32(err);
+	if(code == "C0262589") return "0x" ++ code ++ "（显示器拒绝该命令）";
+	if(code == "C0262582" || code == "C0262583") return "0x" ++ code ++ "（DDC/CI 通信错误）";
+	return "0x" ++ code;
+}
+
+// ---------- 目标显示器定义 ----------
+var targets = {
+	{ edid="PHLC215"; name="272M8"; handle=null; current=null; readErr=0; device="" };
+	{ edid="PHLC213"; name="271V8"; handle=null; current=null; readErr=0; device="" };
+}
+
+// ---------- 窗口 ----------
+var winform = win.form(text="飞利浦显示器输入源切换（272M8 / 271V8）";right=500;bottom=346)
+winform.add(
+	lbl272={cls="static";text="PHL 272M8：正在检测…";left=24;top=14;right=476;bottom=40;z=1};
+	btn272DP={cls="button";text="切换到 DisplayPort";left=24;top=46;right=169;bottom=100;z=2};
+	btn272HDMI={cls="button";text="切换到 HDMI";left=177;top=46;right=322;bottom=100;z=3};
+	btn272VGA={cls="button";text="切换到 VGA";left=330;top=46;right=475;bottom=100;z=4};
+	lbl271={cls="static";text="PHL 271V8：正在检测…";left=24;top=116;right=476;bottom=142;z=5};
+	btn271HDMI={cls="button";text="切换到 HDMI";left=24;top=148;right=246;bottom=202;z=6};
+	btn271VGA={cls="button";text="切换到 VGA";left=254;top=148;right=476;bottom=202;z=7};
+	lblStatus={cls="static";text="正在检测显示器…";left=24;top=214;right=476;bottom=296;z=8};
+	btnRefresh={cls="button";text="刷新";left=24;top=304;right=120;bottom=334;z=9}
+)
+
+// ---------- 枚举显示器并读取 0x60 ----------
+var scan = function(){
+	var list = {};
+	for(hMonitor, info in sys.monitor.eachInfo()){
+		var item = {};
+		item.hMonitor = hMonitor;
+		item.device = info.deviceName;
+		item.edid = "";
+		item.handle = null;
+		item.current = null;
+		item.err = 0;
+
+		// deviceId 形如 \\?\DISPLAY#PHLC213#4&...&UID45383#{...}，第 2 段是 EDID 产品代码
+		for mon in sys.monitor.eachDevice(1, item.device){
+			if(mon.deviceId){
+				var parts = string.split(mon.deviceId, "#");
+				if(#parts >= 2) item.edid = parts[2];
+			}
+			break;
+		}
+
+		var ok, count = GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, 0);
+		if(ok && count == 1){
+			var ok2, pm = GetPhysicalMonitorsFromHMONITOR(hMonitor, 1, PHYSICAL_MONITOR());
+			if(ok2) item.handle = pm.hPhysicalMonitor;
+		}
+
+		if(item.handle){
+			var ok3, vtype, cur, max = GetVCPFeatureAndVCPFeatureReply(item.handle, 0x60, 0, 0, 0);
+			if(ok3){
+				item.current = cur;
+			} else {
+				item.err = ::GetLastError();
+			}
+		}
+		table.push(list, item);
+	}
+	return list;
+}
+
+var monitorTitle = function(t){
+	if(!t.handle) return "PHL " ++ t.name ++ "：未检测到";
+	var s = "PHL " ++ t.name ++ "（" ++ t.device ++ "）";
+	if(t.current !== null){
+		var nm = inputNames[t.current] : "未知";
+		s = s ++ "  当前输入：" ++ nm ++ "（0x" ++ hex32(t.current) ++ "）";
+	} else {
+		s = s ++ "  当前输入：读不到（不影响切换）";
+	}
+	return s;
+}
+
+var describeList = function(list){
+	var s = "";
+	for(i=1; #list; 1){
+		if(i > 1) s = s ++ "、";
+		s = s ++ list[i].device ++ "(" ++ list[i].edid ++ ")";
+	}
+	if(!#s) s = "无";
+	return s;
+}
+
+// 单次扫描：把结果写回 targets，并刷新界面文字
+var doRefresh = function(){
+	var list = scan();
+	for(i=1; #targets; 1){
+		var t = targets[i];
+		t.handle = null;
+		t.current = null;
+		t.readErr = 0;
+		t.device = "";
+		for(j=1; #list; 1){
+			var item = list[j];
+			if(item.handle && item.edid == t.edid){
+				t.handle = item.handle;
+				t.current = item.current;
+				t.readErr = item.err;
+				t.device = item.device;
+				break;
+			}
+		}
+	}
+	winform.lbl272.text = monitorTitle(targets[1]);
+	winform.lbl271.text = monitorTitle(targets[2]);
+
+	var missing = "";
+	if(!targets[1].handle) missing = missing ++ "PHL 272M8 ";
+	if(!targets[2].handle) missing = missing ++ "PHL 271V8 ";
+	if(#missing){
+		winform.lblStatus.text = "未检测到：" ++ missing ++ "。当前枚举到：" ++ describeList(list) ++ "。若显示器已亮，点『刷新』重试。";
+	} else {
+		winform.lblStatus.text = "就绪。点击对应显示器下面的按钮，即可切换该显示器的输入源。";
+	}
+}
+
+// 带重试的刷新：刚启动时系统可能还没把显示器枚举齐全，最多重试 6 次（约 1.5 秒）
+var refresh = function(){
+	for(retry=1; 6; 1){
+		doRefresh();
+		if(targets[1].handle && targets[2].handle) return;
+		sleep(250);
+	}
+}
+
+var switchTo = function(idx, value){
+	var t = targets[idx];
+	if(!t) return;
+	if(!t.handle){
+		refresh();
+		if(!t.handle){
+			winform.lblStatus.text = "未检测到 PHL " ++ t.name ++ "，请检查连接后点『刷新』。";
+			return;
+		}
+	}
+	var ok = SetVCPFeature(t.handle, 0x60, value);
+	var nm = inputNames[value] : "未知";
+	if(ok){
+		t.current = value;
+		if(idx == 1){
+			winform.lbl272.text = monitorTitle(t);
+		} else {
+			winform.lbl271.text = monitorTitle(t);
+		}
+		winform.lblStatus.text = "已向 " ++ t.name ++ "（" ++ t.device ++ "）发送切换命令：" ++ nm ++ "（0x" ++ hex32(value) ++ "）。";
+	} else {
+		winform.lblStatus.text = t.name ++ " 切换失败：" ++ errDesc(::GetLastError());
+	}
+}
+
+winform.btn272DP.oncommand = function(id,event){ switchTo(1, 0x0F); }
+winform.btn272HDMI.oncommand = function(id,event){ switchTo(1, 0x11); }
+winform.btn272VGA.oncommand = function(id,event){ switchTo(1, 0x01); }
+
+winform.btn271HDMI.oncommand = function(id,event){ switchTo(2, 0x11); }
+winform.btn271VGA.oncommand = function(id,event){ switchTo(2, 0x01); }
+
+winform.btnRefresh.oncommand = function(id,event){
+	winform.lblStatus.text = "正在检测显示器…";
+	refresh();
+}
+
+winform.show();
+refresh();
+win.loopMessage();
