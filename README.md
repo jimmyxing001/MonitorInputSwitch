@@ -7,6 +7,7 @@
 - 同时管理两台显示器，界面按型号分组，各自独立选择输入源：
   - **PHL 272M8**：DisplayPort / HDMI / VGA
   - **PHL 271V8**：HDMI / VGA（该型号仅有 VGA + HDMI 两个视频接口）
+- 271V8 电源控制（HDMI 直连实测可用，VCP 0xD6）：**待机（0x04）**、**彻底关闭（0x05）**、**打开/唤醒（0x01）**，三种操作均可由软件恢复，无需按物理电源键
 - 通过 **EDID 产品代码**精确识别显示器（`PHLC215` = 272M8，`PHLC213` = 271V8），不依赖 Windows 显示名称（本机两台都显示为 `Generic PnP Monitor`，按名称匹配会切错显示器）。
 - 启动时自动重试枚举，点击按钮前若句柄为空会自动重新扫描；窗口顶部显示目标显示器对应的 `\\.\DISPLAYn` 设备名，便于确认对象。
 - 仅调用 Windows 自带 `dxva2.dll`，无第三方运行库、无安装、无后台常驻，发布后为单文件 exe。
@@ -20,6 +21,16 @@
 | VGA | `0x01` |
 | DisplayPort | `0x0F` |
 | HDMI 1 | `0x11` |
+
+电源控制使用 **VCP 0xD6（Power Mode）**，271V8 Capabilities 声明 `D6(01 04 05)`，实测行为：
+
+| 命令 | 写入值 | 读回状态 | 恢复方式 |
+| --- | --- | --- | --- |
+| 打开/唤醒 | `0x01` | `0x0001`（DPM On） | — |
+| 待机 | `0x04` | `0x0002`（DPMS Standby，DDC 保持在线） | 写 `0x01` 立即恢复 |
+| 彻底关闭 | `0x05` | `0x0004`（DPMS Off，保持关闭） | 写 `0x01` 可唤醒，DDC 约需数秒恢复，期间可能返回 `0xC026258D`，工具会自动补发 |
+
+这些均为 VESA MCCS 标准电源管理命令与 Windows 标准电源消息，不涉及电压或固件改写，不会损坏显示器。
 
 **实测说明（重要）**：在「ThinkPad 笔记本 → ThinkPad USB-C Dock Gen 2 (40AS) → DP / DP 转 HDMI 线 → 飞利浦显示器」这条链路上，读取当前输入源 `GetVCPFeatureAndVCPFeatureReply` 会失败并返回 `0xC0262589`，而写入切换 `SetVCPFeature` 可以正常生效。因此界面将“当前输入：读不到（不影响切换）”作为中性提示，切换成功后由本地记录最后一次发送的值；这不是错误，也不影响按钮使用。
 
@@ -48,6 +59,9 @@ default.aproj          aardio 工程配置（含图标设置）
 app.ico                程序图标（蓝色显示器 + 双向箭头）
 tools/check_ddc.bat    DDC/CI 只读诊断（双击运行）
 tools/ddc_probe.py     枚举显示器并读取 VCP 能力/当前值的诊断脚本
+tools/ddc_caps.py      只读导出 Capabilities 与全量 VCP 列表（--all）
+tools/271V8_caps.txt   271V8 直连 HDMI 的实测能力清单
+tools/test_power.py    271V8 电源控制测试（严格按 EDID PHLC213 定位）
 .gitignore             排除构建产物、exe、备份、预览图与缓存
 ```
 
