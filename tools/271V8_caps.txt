@@ -1,0 +1,92 @@
+========================================================================
+MONITOR: \\.\DISPLAY1 | EDID=PHLC215 | Generic PnP Monitor | Generic PnP Monitor
+  GetCapabilitiesStringLength: ok=0 len=0 err=0xC0262589
+  READABLE VCP COUNT: 0
+  READABLE VCP: 
+========================================================================
+MONITOR: \\.\DISPLAY2 | EDID=PHLC213 | Generic PnP Monitor | Generic PnP Monitor
+  GetCapabilitiesStringLength: ok=1 len=427 err=0xC0262589
+  CapabilitiesRequestAndCapabilitiesReply: ok=1 err=0xC0262589
+  CAPS: (prot(monitor)type(LCD)model(271E1SC)cmds(01 02 03 07 0C E3 F3)vcp(02 04 05 08 0B 0C 10 12 14(01 04 05 06 07 08 0A 0B) 16 18 1A 52 54(00 01) 60(01 11) 62(00 01) 6C 6E 70 72(05 78 FB 50 64 78 8C A0) 86(02 08) 87 8D(00 01) AC AE B2 B6 C0 C6 C8 CA(01 02) CC(01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 12 14 16 17 1A 1E 24) D6(01 04 05) DC(00 02 05) DF E9(00 02) EB(00 01 02 03) F0(00 01) FD FF)mswhql(1)asset_eep(40)mccs_ver(2.2))
+  CAPS VCP COUNT: 40
+    0x02 New control value                values: continuous/any
+    0x04 Restore factory defaults         values: continuous/any
+    0x05 Restore factory brightness/contrast values: continuous/any
+    0x08 Brightness white                 values: continuous/any
+    0x0B Color temperature increment      values: continuous/any
+    0x0C Color temperature request        values: continuous/any
+    0x10 Brightness                       values: continuous/any
+    0x12 Contrast                         values: continuous/any
+    0x14 Select color preset              values: 01 04 05 06 07 08 0A 0B
+    0x16 Video gain: Red                  values: continuous/any
+    0x18 Video gain: Green                values: continuous/any
+    0x1A Video gain: Blue                 values: continuous/any
+    0x52 Active control                   values: continuous/any
+    0x54 Input mode                       values: 00 01
+    0x60 Input Source                     values: 01 11
+    0x62 Audio speaker volume             values: 00 01
+    0x6C Audio speaker select             values: continuous/any
+    0x6E Audio speaker linked mute        values: continuous/any
+    0x70 Audio speaker mute               values: continuous/any
+    0x72 Audio microphone volume          values: 05 78 FB 50 64 78 8C A0
+    0x86 Audio microphone mute            values: 02 08
+    0x87 Audio line out mute              values: continuous/any
+    0x8D Audio volume display             values: 00 01
+    0xAC Horizontal mirror                values: continuous/any
+    0xAE Vertical mirror                  values: continuous/any
+    0xB2 Screen orientation               values: continuous/any
+    0xB6 Power/DPMS status(厂商自定义?)        values: continuous/any
+    0xC0 Display usage time               values: continuous/any
+    0xC6 Application enable key           values: continuous/any
+    0xC8 Display controller type          values: continuous/any
+    0xCA OSD                              values: 01 02
+    0xCC OSD Language                     values: 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 12 14 16 17 1A 1E 24
+    0xD6 Power Mode                       values: 01 04 05
+    0xDC Display Mode                     values: 00 02 05
+    0xDF VCP Version                      values: continuous/any
+    0xE9 Vendor specific                  values: 00 02
+    0xEB Vendor specific                  values: 00 01 02 03
+    0xF0 Display firmware level           values: 00 01
+    0xFD Monitor identification           values: continuous/any
+    0xFF Reset                            values: continuous/any
+  VCP 0x02 New control value                OK  type=1 cur=0x0001 max=0x0002
+  VCP 0x04 Restore factory defaults         OK  type=0 cur=0x0000 max=0x0001
+  VCP 0x05 Restore factory brightness/contrast OK  type=0 cur=0x0000 max=0x0001
+  VCP 0x06 -                                OK  type=0 cur=0x0000 max=0x0001
+  VCP 0x08 Brightness white                 OK  type=0 cur=0x0000 max=0x0001
+  VCP 0x0B Color temperature increment      OK  type=1 cur=0x0064 max=0x0000
+  VCP 0x0C Color temperature request        OK  type=1 cur=0x0046 max=0x00FF
+  VCP 0x0E -                                OK  type=1 cur=0x0032 max=0x0064
+  VCP 0x10 Brightness                       OK  type=1 cur=0x0044 max=0x0064
+  VCP 0x12 Contrast                         OK  type=1 cur=0x0032 max=0x0064
+  VCP 0x14 Select color preset              OK  type=1 cur=0x000B max=0x000B
+  VCP 0x16 Video gain: Red                  OK  type=1 cur=0x0061 max=0x0064
+  VCP 0x18 Video gain: Green                OK  type=1 cur=0x0064 max=0x0064
+  VCP 0x1A Video gain: Blue                 OK  type=1 cur=0x005D max=0x0064
+  VCP 0x1E -                                OK  type=0 cur=0x0000 max=0x0001
+  VCP 0x1F -                                OK  type=1 cur=0x0001 max=0x0001
+  VCP 0x20 -                                OK  type=1 cur=0x0032 max=0x0064
+  VCP 0x30 -                                OK  type=1 cur=0x0032 max=0x0064
+  VCP 0x3E -                                OK  type=1 cur=0x003D max=0x0064
+  VCP 0x52 Active control                   OK  type=1 cur=0x003D max=0x0064
+  VCP 0x54 Input mode                       OK  type=1 cur=0x0000 max=0x0001
+  VCP 0x60 Input Source                     OK  type=1 cur=0x0011 max=0x0011
+  VCP 0x62 Audio speaker volume             OK  type=1 cur=0x0050 max=0x0064
+  VCP 0x6C Audio speaker select             OK  type=1 cur=0x0080 max=0x0064
+  VCP 0x6E Audio speaker linked mute        OK  type=1 cur=0x0080 max=0x0064
+  VCP 0x70 Audio speaker mute               OK  type=1 cur=0x0080 max=0x0064
+  VCP 0x86 Audio microphone mute            OK  type=1 cur=0x0008 max=0x0008
+  VCP 0x87 Audio line out mute              OK  type=1 cur=0x0005 max=0x000A
+  VCP 0xAC Horizontal mirror                OK  type=1 cur=0x0001 max=0x0810
+  VCP 0xAE Vertical mirror                  OK  type=1 cur=0x177A max=0xFFFF
+  VCP 0xB2 Screen orientation               OK  type=1 cur=0x0001 max=0x0001
+  VCP 0xB6 Power/DPMS status(厂商自定义?)        OK  type=1 cur=0x0003 max=0x0005
+  VCP 0xC6 Application enable key           OK  type=1 cur=0x005A max=0x00FF
+  VCP 0xC8 Display controller type          OK  type=1 cur=0x0009 max=0x0000
+  VCP 0xC9 -                                OK  type=1 cur=0x0001 max=0xFFFF
+  VCP 0xCA OSD                              OK  type=1 cur=0x0001 max=0x0002
+  VCP 0xCC OSD Language                     OK  type=1 cur=0x000D max=0x0024
+  VCP 0xD6 Power Mode                       OK  type=1 cur=0x0001 max=0x0005
+  VCP 0xDF VCP Version                      OK  type=1 cur=0x0202 max=0xFFFF
+  READABLE VCP COUNT: 39
+  READABLE VCP: 0x02 0x04 0x05 0x06 0x08 0x0B 0x0C 0x0E 0x10 0x12 0x14 0x16 0x18 0x1A 0x1E 0x1F 0x20 0x30 0x3E 0x52 0x54 0x60 0x62 0x6C 0x6E 0x70 0x86 0x87 0xAC 0xAE 0xB2 0xB6 0xC6 0xC8 0xC9 0xCA 0xCC 0xD6 0xDF
