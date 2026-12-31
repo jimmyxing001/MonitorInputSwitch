@@ -12,6 +12,7 @@ import gdi;
 // ---------- Win32 接口声明（Windows 自带） ----------
 var user32 = raw.loadDll("User32.dll");
 var GetDlgCtrlID = user32.api("GetDlgCtrlID","int(ptr hWnd)");
+var GetSysColorBrush = user32.api("GetSysColorBrush","ptr(int nIndex)");
 
 var dxva2 = raw.loadDll("Dxva2.dll");
 
@@ -80,16 +81,16 @@ var infoFont  = LOGFONT(name='Microsoft YaHei UI';h=-12);
 // ---------- 窗口 ----------
 var winform = win.form(text="飞利浦显示器输入源切换与电源控制（271V8 / 272M8）";right=500;bottom=408)
 winform.add(
-	lbl271Name={cls="static";text="PHL 271V8";left=24;top=14;right=110;bottom=38;z=1;color=titleBlue;font=titleFont;transparent=true};
-	lbl271Info={cls="static";text="：正在检测…";left=110;top=14;right=476;bottom=38;z=2;font=infoFont;transparent=true};
+	lbl271Name={cls="static";text="PHL 271V8";left=24;top=14;right=104;bottom=38;z=1;color=titleBlue;font=titleFont};
+	lbl271Info={cls="static";text="：正在检测…";left=104;top=14;right=476;bottom=38;z=2;font=infoFont};
 	btn271HDMI={cls="button";text="切换到 HDMI";left=24;top=46;right=246;bottom=100;z=3};
 	btn271VGA={cls="button";text="切换到 VGA";left=254;top=46;right=476;bottom=100;z=4};
-	lblPower={cls="static";text="PHL 271V8 电源控制（VCP 0xD6）";left=24;top=108;right=476;bottom=132;z=5;font=infoFont;transparent=true};
+	lblPower={cls="static";text="PHL 271V8 电源控制（VCP 0xD6）";left=24;top=108;right=476;bottom=132;z=5;font=infoFont};
 	btnStandby={cls="button";text="待机 (0x04)";left=24;top=138;right=169;bottom=184;z=6};
 	btnPowerOff={cls="button";text="彻底关闭 (0x05)";left=177;top=138;right=322;bottom=184;z=7};
 	btnPowerOn={cls="button";text="打开/唤醒 (0x01)";left=330;top=138;right=475;bottom=184;z=8};
-	lbl272Name={cls="static";text="PHL 272M8";left=24;top=196;right=110;bottom=220;z=9;color=titleBlue;font=titleFont;transparent=true};
-	lbl272Info={cls="static";text="：正在检测…";left=110;top=196;right=476;bottom=220;z=10;font=infoFont;transparent=true};
+	lbl272Name={cls="static";text="PHL 272M8";left=24;top=196;right=104;bottom=220;z=9;color=titleBlue;font=titleFont};
+	lbl272Info={cls="static";text="：正在检测…";left=104;top=196;right=476;bottom=220;z=10;font=infoFont};
 	btn272DP={cls="button";text="切换到 DisplayPort";left=24;top=228;right=169;bottom=282;z=11};
 	btn272HDMI={cls="button";text="切换到 HDMI";left=177;top=228;right=322;bottom=282;z=12};
 	btn272VGA={cls="button";text="切换到 VGA";left=330;top=228;right=475;bottom=282;z=13};
@@ -97,15 +98,15 @@ winform.add(
 	btnRefresh={cls="button";text="刷新";left=24;top=366;right=120;bottom=396;z=15}
 )
 
-// 显式接管这两个标题的绘制颜色，避免主题/默认文字色覆盖
+// 显式接管这两个标题的文字颜色（静态控件默认会按主题返回黑色，故用系统按钮面画刷保持背景一致）
 winform.wndproc = {
 	[0x138/*_WM_CTLCOLORSTATIC*/] = function(hwnd,message,wParam,lParam){
-		var cid = GetDlgCtrlID(lParam);
+		var cid = GetDlgCtrlID(topointer(lParam));
 		if(cid == winform.lbl271Name.id || cid == winform.lbl272Name.id){
 			var hdc = topointer(wParam);
 			::SetTextColor(hdc, titleBlue);
-			::SetBkMode(hdc, 1/*_TRANSPARENT*/);
-			return tonumber(::GetStockObject(5/*_NULL_BRUSH*/));
+			::SetBkColor(hdc, ::GetSysColor(15/*_COLOR_BTNFACE*/));
+			return tonumber(GetSysColorBrush(15/*_COLOR_BTNFACE*/));
 		}
 	}
 }
