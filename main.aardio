@@ -62,28 +62,31 @@ var errDesc = function(err){
 	return "0x" ++ code;
 }
 
-// ---------- 目标显示器定义 ----------
+// ---------- 目标显示器定义（按界面从上到下排列：271V8 在上，272M8 在下） ----------
 var targets = {
-	{ edid="PHLC215"; name="272M8"; handle=null; current=null; readErr=0; device="" };
 	{ edid="PHLC213"; name="271V8"; handle=null; current=null; readErr=0; device="" };
+	{ edid="PHLC215"; name="272M8"; handle=null; current=null; readErr=0; device="" };
 }
 
+// 科技蓝（RGB 0x0078D4）
+var titleBlue = 0x0078D4;
+
 // ---------- 窗口 ----------
-var winform = win.form(text="飞利浦显示器输入源切换与电源控制（272M8 / 271V8）";right=500;bottom=408)
+var winform = win.form(text="飞利浦显示器输入源切换与电源控制（271V8 / 272M8）";right=500;bottom=408)
 winform.add(
-	lbl272={cls="static";text="PHL 272M8：正在检测…";left=24;top=14;right=476;bottom=40;z=1};
-	btn272DP={cls="button";text="切换到 DisplayPort";left=24;top=46;right=169;bottom=100;z=2};
-	btn272HDMI={cls="button";text="切换到 HDMI";left=177;top=46;right=322;bottom=100;z=3};
-	btn272VGA={cls="button";text="切换到 VGA";left=330;top=46;right=475;bottom=100;z=4};
-	lbl271={cls="static";text="PHL 271V8：正在检测…";left=24;top=116;right=476;bottom=142;z=5};
-	btn271HDMI={cls="button";text="切换到 HDMI";left=24;top=148;right=246;bottom=202;z=6};
-	btn271VGA={cls="button";text="切换到 VGA";left=254;top=148;right=476;bottom=202;z=7};
-	lblPower={cls="static";text="PHL 271V8 电源控制（VCP 0xD6）";left=24;top=210;right=476;bottom=234;z=8};
-	btnStandby={cls="button";text="待机 (0x04)";left=24;top=240;right=169;bottom=286;z=9};
-	btnPowerOff={cls="button";text="彻底关闭 (0x05)";left=177;top=240;right=322;bottom=286;z=10};
-	btnPowerOn={cls="button";text="打开/唤醒 (0x01)";left=330;top=240;right=475;bottom=286;z=11};
-	lblStatus={cls="static";text="正在检测显示器…";left=24;top=296;right=476;bottom=366;z=12};
-	btnRefresh={cls="button";text="刷新";left=24;top=370;right=120;bottom=400;z=13}
+	lbl271={cls="static";text="PHL 271V8：正在检测…";left=24;top=14;right=476;bottom=40;z=1;color=titleBlue;font=LOGFONT(name='Microsoft YaHei UI';h=-14;bold=true)};
+	btn271HDMI={cls="button";text="切换到 HDMI";left=24;top=46;right=246;bottom=100;z=2};
+	btn271VGA={cls="button";text="切换到 VGA";left=254;top=46;right=476;bottom=100;z=3};
+	lblPower={cls="static";text="PHL 271V8 电源控制（VCP 0xD6）";left=24;top=108;right=476;bottom=132;z=4;color=titleBlue;font=LOGFONT(name='Microsoft YaHei UI';h=-12;bold=true)};
+	btnStandby={cls="button";text="待机 (0x04)";left=24;top=138;right=169;bottom=184;z=5};
+	btnPowerOff={cls="button";text="彻底关闭 (0x05)";left=177;top=138;right=322;bottom=184;z=6};
+	btnPowerOn={cls="button";text="打开/唤醒 (0x01)";left=330;top=138;right=475;bottom=184;z=7};
+	lbl272={cls="static";text="PHL 272M8：正在检测…";left=24;top=196;right=476;bottom=222;z=8;color=titleBlue;font=LOGFONT(name='Microsoft YaHei UI';h=-14;bold=true)};
+	btn272DP={cls="button";text="切换到 DisplayPort";left=24;top=228;right=169;bottom=282;z=9};
+	btn272HDMI={cls="button";text="切换到 HDMI";left=177;top=228;right=322;bottom=282;z=10};
+	btn272VGA={cls="button";text="切换到 VGA";left=330;top=228;right=475;bottom=282;z=11};
+	lblStatus={cls="static";text="正在检测显示器…";left=24;top=292;right=476;bottom=362;z=12};
+	btnRefresh={cls="button";text="刷新";left=24;top=366;right=120;bottom=396;z=13}
 )
 
 // ---------- 枚举显示器并读取 0x60 ----------
@@ -148,9 +151,12 @@ var describeList = function(list){
 	return s;
 }
 
+var lastList = {};
+
 // 单次扫描：把结果写回 targets，并刷新界面文字
 var doRefresh = function(){
 	var list = scan();
+	lastList = list;
 	for(i=1; #targets; 1){
 		var t = targets[i];
 		t.handle = null;
@@ -168,24 +174,29 @@ var doRefresh = function(){
 			}
 		}
 	}
-	winform.lbl272.text = monitorTitle(targets[1]);
-	winform.lbl271.text = monitorTitle(targets[2]);
+	winform.lbl271.text = monitorTitle(targets[1]);
+	winform.lbl272.text = monitorTitle(targets[2]);
 
 	var missing = "";
-	if(!targets[1].handle) missing = missing ++ "PHL 272M8 ";
-	if(!targets[2].handle) missing = missing ++ "PHL 271V8 ";
+	if(!targets[1].handle) missing = missing ++ "PHL 271V8 ";
+	if(!targets[2].handle) missing = missing ++ "PHL 272M8 ";
 	if(#missing){
-		winform.lblStatus.text = "未检测到：" ++ missing ++ "。当前枚举到：" ++ describeList(list) ++ "。若显示器已亮，点『刷新』重试。";
+		winform.lblStatus.text = "未检测到：" ++ missing ++ "。当前枚举到：" ++ describeList(list) ++ "。若该显示器已拔掉可忽略；若已亮，点『刷新』重试。";
 	} else {
 		winform.lblStatus.text = "就绪。点击对应显示器下面的按钮，即可切换该显示器的输入源。";
 	}
 }
 
 // 带重试的刷新：刚启动时系统可能还没把显示器枚举齐全，最多重试 6 次（约 1.5 秒）
+// 272M8 拔掉时（枚举列表中无 PHLC215），271V8 就绪即返回，不空等
 var refresh = function(){
 	for(retry=1; 6; 1){
 		doRefresh();
-		if(targets[1].handle && targets[2].handle) return;
+		var has272 = false;
+		for(i=1; #lastList; 1){
+			if(lastList[i].edid == "PHLC215") has272 = true;
+		}
+		if(targets[1].handle && (!has272 || targets[2].handle)) return;
 		sleep(250);
 	}
 }
@@ -205,9 +216,9 @@ var switchTo = function(idx, value){
 	if(ok){
 		t.current = value;
 		if(idx == 1){
-			winform.lbl272.text = monitorTitle(t);
-		} else {
 			winform.lbl271.text = monitorTitle(t);
+		} else {
+			winform.lbl272.text = monitorTitle(t);
 		}
 		winform.lblStatus.text = "已向 " ++ t.name ++ "（" ++ t.device ++ "）发送切换命令：" ++ nm ++ "（0x" ++ hex32(value) ++ "）。";
 	} else {
@@ -217,7 +228,7 @@ var switchTo = function(idx, value){
 
 var powerTo = function(value){
 	// 电源控制仅针对已实测支持 0xD6 的 271V8（EDID PHLC213）
-	var t = targets[2];
+	var t = targets[1];
 	if(!t.handle){
 		refresh();
 		if(!t.handle){
@@ -248,12 +259,12 @@ var powerTo = function(value){
 	winform.lblStatus.text = "已向 271V8（" ++ t.device ++ "）发送「" ++ powerNames[value] ++ "」命令（0xD6=0x" ++ hex32(value) ++ "）。" ++ tail;
 }
 
-winform.btn272DP.oncommand = function(id,event){ switchTo(1, 0x0F); }
-winform.btn272HDMI.oncommand = function(id,event){ switchTo(1, 0x11); }
-winform.btn272VGA.oncommand = function(id,event){ switchTo(1, 0x01); }
+winform.btn271HDMI.oncommand = function(id,event){ switchTo(1, 0x11); }
+winform.btn271VGA.oncommand = function(id,event){ switchTo(1, 0x01); }
 
-winform.btn271HDMI.oncommand = function(id,event){ switchTo(2, 0x11); }
-winform.btn271VGA.oncommand = function(id,event){ switchTo(2, 0x01); }
+winform.btn272DP.oncommand = function(id,event){ switchTo(2, 0x0F); }
+winform.btn272HDMI.oncommand = function(id,event){ switchTo(2, 0x11); }
+winform.btn272VGA.oncommand = function(id,event){ switchTo(2, 0x01); }
 
 winform.btnStandby.oncommand = function(id,event){ powerTo(0x04); }
 winform.btnPowerOff.oncommand = function(id,event){ powerTo(0x05); }
