@@ -1,4 +1,4 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<project ver="10" name="PhilipsInputSwitch" libEmbed="true" icon="\app.ico" ui="win" output="PhilipsInputSwitch.exe" CompanyName="" FileDescription="Philips 271V8 monitor input switch" LegalCopyright="" ProductName="PhilipsInputSwitch" InternalName="PhilipsInputSwitch" FileVersion="1.0.0.4" ProductVersion="1.0.0.4" publishDir="/dist/" dstrip="true" local="false" ignored="false">
+<project ver="10" name="PhilipsInputSwitch" libEmbed="true" icon="\app.ico" ui="win" output="PhilipsInputSwitch.exe" CompanyName="" FileDescription="Philips 271V8 monitor input switch" LegalCopyright="" ProductName="PhilipsInputSwitch" InternalName="PhilipsInputSwitch" FileVersion="1.0.0.8" ProductVersion="1.0.0.8" publishDir="/dist/" dstrip="true" local="false" ignored="false">
 	<file name="main.aardio" path="main.aardio" comment="main.aardio"/>
 </project>
