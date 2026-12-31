@@ -7,8 +7,12 @@
 
 import win.ui;
 import sys.monitor;
+import gdi;
 
-// ---------- dxva2 接口声明（Windows 自带） ----------
+// ---------- Win32 接口声明（Windows 自带） ----------
+var user32 = raw.loadDll("User32.dll");
+var GetDlgCtrlID = user32.api("GetDlgCtrlID","int(ptr hWnd)");
+
 var dxva2 = raw.loadDll("Dxva2.dll");
 
 var GetNumberOfPhysicalMonitorsFromHMONITOR = dxva2.api(
@@ -68,26 +72,43 @@ var targets = {
 	{ edid="PHLC215"; name="272M8"; handle=null; current=null; readErr=0; device="" };
 }
 
-// 科技蓝（RGB 0x0078D4）
-var titleBlue = 0x0078D4;
+// 科技蓝：RGB(0,120,212) = #0078D4；aardio 传统控件颜色为 0xBBGGRR，故为 0xD47800
+var titleBlue = gdi.RGB(0, 120, 212);
+var titleFont = LOGFONT(name='Microsoft YaHei UI';h=-13;bold=true);
+var infoFont  = LOGFONT(name='Microsoft YaHei UI';h=-12);
 
 // ---------- 窗口 ----------
 var winform = win.form(text="飞利浦显示器输入源切换与电源控制（271V8 / 272M8）";right=500;bottom=408)
 winform.add(
-	lbl271={cls="static";text="PHL 271V8：正在检测…";left=24;top=14;right=476;bottom=40;z=1;color=titleBlue;font=LOGFONT(name='Microsoft YaHei UI';h=-14;bold=true)};
-	btn271HDMI={cls="button";text="切换到 HDMI";left=24;top=46;right=246;bottom=100;z=2};
-	btn271VGA={cls="button";text="切换到 VGA";left=254;top=46;right=476;bottom=100;z=3};
-	lblPower={cls="static";text="PHL 271V8 电源控制（VCP 0xD6）";left=24;top=108;right=476;bottom=132;z=4;color=titleBlue;font=LOGFONT(name='Microsoft YaHei UI';h=-12;bold=true)};
-	btnStandby={cls="button";text="待机 (0x04)";left=24;top=138;right=169;bottom=184;z=5};
-	btnPowerOff={cls="button";text="彻底关闭 (0x05)";left=177;top=138;right=322;bottom=184;z=6};
-	btnPowerOn={cls="button";text="打开/唤醒 (0x01)";left=330;top=138;right=475;bottom=184;z=7};
-	lbl272={cls="static";text="PHL 272M8：正在检测…";left=24;top=196;right=476;bottom=222;z=8;color=titleBlue;font=LOGFONT(name='Microsoft YaHei UI';h=-14;bold=true)};
-	btn272DP={cls="button";text="切换到 DisplayPort";left=24;top=228;right=169;bottom=282;z=9};
-	btn272HDMI={cls="button";text="切换到 HDMI";left=177;top=228;right=322;bottom=282;z=10};
-	btn272VGA={cls="button";text="切换到 VGA";left=330;top=228;right=475;bottom=282;z=11};
-	lblStatus={cls="static";text="正在检测显示器…";left=24;top=292;right=476;bottom=362;z=12};
-	btnRefresh={cls="button";text="刷新";left=24;top=366;right=120;bottom=396;z=13}
+	lbl271Name={cls="static";text="PHL 271V8";left=24;top=14;right=110;bottom=38;z=1;color=titleBlue;font=titleFont;transparent=true};
+	lbl271Info={cls="static";text="：正在检测…";left=110;top=14;right=476;bottom=38;z=2;font=infoFont;transparent=true};
+	btn271HDMI={cls="button";text="切换到 HDMI";left=24;top=46;right=246;bottom=100;z=3};
+	btn271VGA={cls="button";text="切换到 VGA";left=254;top=46;right=476;bottom=100;z=4};
+	lblPower={cls="static";text="PHL 271V8 电源控制（VCP 0xD6）";left=24;top=108;right=476;bottom=132;z=5;font=infoFont;transparent=true};
+	btnStandby={cls="button";text="待机 (0x04)";left=24;top=138;right=169;bottom=184;z=6};
+	btnPowerOff={cls="button";text="彻底关闭 (0x05)";left=177;top=138;right=322;bottom=184;z=7};
+	btnPowerOn={cls="button";text="打开/唤醒 (0x01)";left=330;top=138;right=475;bottom=184;z=8};
+	lbl272Name={cls="static";text="PHL 272M8";left=24;top=196;right=110;bottom=220;z=9;color=titleBlue;font=titleFont;transparent=true};
+	lbl272Info={cls="static";text="：正在检测…";left=110;top=196;right=476;bottom=220;z=10;font=infoFont;transparent=true};
+	btn272DP={cls="button";text="切换到 DisplayPort";left=24;top=228;right=169;bottom=282;z=11};
+	btn272HDMI={cls="button";text="切换到 HDMI";left=177;top=228;right=322;bottom=282;z=12};
+	btn272VGA={cls="button";text="切换到 VGA";left=330;top=228;right=475;bottom=282;z=13};
+	lblStatus={cls="static";text="正在检测显示器…";left=24;top=292;right=476;bottom=362;z=14};
+	btnRefresh={cls="button";text="刷新";left=24;top=366;right=120;bottom=396;z=15}
 )
+
+// 显式接管这两个标题的绘制颜色，避免主题/默认文字色覆盖
+winform.wndproc = {
+	[0x138/*_WM_CTLCOLORSTATIC*/] = function(hwnd,message,wParam,lParam){
+		var cid = GetDlgCtrlID(lParam);
+		if(cid == winform.lbl271Name.id || cid == winform.lbl272Name.id){
+			var hdc = topointer(wParam);
+			::SetTextColor(hdc, titleBlue);
+			::SetBkMode(hdc, 1/*_TRANSPARENT*/);
+			return tonumber(::GetStockObject(5/*_NULL_BRUSH*/));
+		}
+	}
+}
 
 // ---------- 枚举显示器并读取 0x60 ----------
 var scan = function(){
@@ -129,9 +150,10 @@ var scan = function(){
 	return list;
 }
 
-var monitorTitle = function(t){
-	if(!t.handle) return "PHL " ++ t.name ++ "：未检测到";
-	var s = "PHL " ++ t.name ++ "（" ++ t.device ++ "）";
+// 只返回型号后面的说明文字，型号本身由蓝色加粗控件单独显示
+var monitorInfo = function(t){
+	if(!t.handle) return "：未检测到";
+	var s = "（" ++ t.device ++ "）";
 	if(t.current !== null){
 		var nm = inputNames[t.current] : "未知";
 		s = s ++ "  当前输入：" ++ nm ++ "（0x" ++ hex32(t.current) ++ "）";
@@ -174,8 +196,8 @@ var doRefresh = function(){
 			}
 		}
 	}
-	winform.lbl271.text = monitorTitle(targets[1]);
-	winform.lbl272.text = monitorTitle(targets[2]);
+	winform.lbl271Info.text = monitorInfo(targets[1]);
+	winform.lbl272Info.text = monitorInfo(targets[2]);
 
 	var missing = "";
 	if(!targets[1].handle) missing = missing ++ "PHL 271V8 ";
@@ -216,9 +238,9 @@ var switchTo = function(idx, value){
 	if(ok){
 		t.current = value;
 		if(idx == 1){
-			winform.lbl271.text = monitorTitle(t);
+			winform.lbl271Info.text = monitorInfo(t);
 		} else {
-			winform.lbl272.text = monitorTitle(t);
+			winform.lbl272Info.text = monitorInfo(t);
 		}
 		winform.lblStatus.text = "已向 " ++ t.name ++ "（" ++ t.device ++ "）发送切换命令：" ++ nm ++ "（0x" ++ hex32(value) ++ "）。";
 	} else {
